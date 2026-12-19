@@ -12,11 +12,16 @@ class PoseAnnotator:
         thickness=4
     )
     vertex_annotator = sv.VertexAnnotator(
-        color=sv.Color.RED,
+        color=sv.Color.YELLOW,
         radius=8
     )
 
     def annotate_pose(self, image : Image, pose_result):
+
+        if pose_result == -1:
+            rgb_array = np.array(image)
+            bgr_array = cv2.cvtColor(rgb_array, cv2.COLOR_RGB2BGR)
+            return bgr_array
 
         xy = torch.stack([pose['keypoints'] for pose in pose_result]).cpu().numpy()
         scores = torch.stack([pose['scores'] for pose in pose_result]).cpu().numpy()
@@ -30,8 +35,8 @@ class PoseAnnotator:
             key_points=key_points
         )
         annotated_frame = self.vertex_annotator.annotate(
-            scene=annotated_frame,
-            key_points=key_points
+           scene=annotated_frame,
+           key_points=key_points
         )
 
         annotated_np = np.array(annotated_frame)

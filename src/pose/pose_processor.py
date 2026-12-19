@@ -23,8 +23,13 @@ class PoseProcessor:
 
 # rtdetr local: /home/csand/.cache/huggingface/hub/models--PekingU--rtdetr_r50vd_coco_o365/snapshots/457857cec8ac28ddede40ecee9eed2beca321af8
 # vitpose local: /home/csand/.cache/huggingface/hub/models--usyd-community--vitpose-base-simple/snapshots/a93ac0c67e0b7e2c55287d21d4c460c8f3c54d45
+
+#--------------------------------------------------------
+# NOTE!!!! HUGGINGFACE DIRECTORY HAS BEEN MOVED TO /mnt/huggingface MODIFY PATH ACCORDINGLY!
+#--------------------------------------------------------
+
     def __init__(self, local_person_path = "PekingU/rtdetr_r50vd_coco_o365"
-                 , local_path = "usyd-community/vitpose-base-simple"):
+                 , local_path = "usyd-community/vitpose-plus-base"):
         """
         initialize class attributes
         :param local_person_path: path to local huggingface object detection models - default is RT-DETR
@@ -76,6 +81,11 @@ class PoseProcessor:
         person_boxes = result["boxes"][result["labels"] == 0]
         person_boxes = person_boxes.cpu().numpy()
 
+        if len(person_boxes) == 0:
+            # No humans detected
+            #raise RuntimeError("No humans detected in the image!")
+            return -1
+
         # Convert boxes from VOC (x1, y1, x2, y2) to COCO (x1, y1, w, h) format
         person_boxes[:, 2] = person_boxes[:, 2] - person_boxes[:, 0]
         person_boxes[:, 3] = person_boxes[:, 3] - person_boxes[:, 1]
@@ -84,7 +94,8 @@ class PoseProcessor:
         inputs = self.image_processor(image, boxes=[person_boxes], return_tensors="pt").to(self.device)
 
         with torch.no_grad():
-            outputs = self.model(**inputs)
+            dataset_index_tensor = torch.tensor([0], device=self.device)
+            outputs = self.model(**inputs, dataset_index=dataset_index_tensor)
 
         # results for first image
         pose_results = self.image_processor.post_process_pose_estimation(outputs, boxes=[person_boxes])
